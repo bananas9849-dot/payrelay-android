@@ -1,4 +1,3 @@
-
 package com.abdu.payrelay
 
 import android.content.BroadcastReceiver
@@ -58,18 +57,22 @@ class SmsRelayReceiver : BroadcastReceiver() {
         val upperSender = sender.uppercase()
         val upperBody = body.uppercase()
 
+        if ("RECEIVED" !in upperBody) return null
+
         val bank = when {
-            "CBE" in upperSender || "COMMERCIAL BANK" in upperBody -> "CBE"
+            "CBE" in upperSender || "COMMERCIAL BANK" in upperBody || "MBRECIEPT.CBE.COM.ET" in upperBody -> "CBE"
             "TELEBIRR" in upperSender || "127" in upperSender || "TELEBIRR" in upperBody -> "TELEBIRR"
             else -> return null
         }
 
-        val txRegex = if (bank == "CBE") {
-            Regex("""\b(FT[A-Z0-9]{8,})\b""")
+        val txId = if (bank == "CBE") {
+            val ftMatch = Regex("""\b(FT[A-Z0-9]{8,})\b""").find(upperBody)?.groupValues?.get(1)
+            val linkMatch = Regex("""mbreci?ept\.cbe\.com\.et/([A-Za-z0-9_-]+)""", RegexOption.IGNORE_CASE)
+                .find(body)?.groupValues?.get(1)
+            ftMatch ?: linkMatch ?: return null
         } else {
-            Regex("""\b(DL[A-Z0-9]{8,})\b""")
+            Regex("""\b(DL[A-Z0-9]{8,})\b""").find(upperBody)?.groupValues?.get(1) ?: return null
         }
-        val txId = txRegex.find(upperBody)?.groupValues?.get(1) ?: return null
 
         val amountRegex = Regex("""(?:ETB|BIRR)\s*([\d,]+(?:\.\d{1,2})?)""", RegexOption.IGNORE_CASE)
         val amountStr = amountRegex.find(body)?.groupValues?.get(1)?.replace(",", "") ?: "0"
