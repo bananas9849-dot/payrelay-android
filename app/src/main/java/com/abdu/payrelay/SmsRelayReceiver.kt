@@ -57,7 +57,7 @@ class SmsRelayReceiver : BroadcastReceiver() {
         val upperSender = sender.uppercase()
         val upperBody = body.uppercase()
 
-        if ("RECEIVED" !in upperBody) return null
+        if ("RECEIVED" !in upperBody && "CREDITED" !in upperBody) return null
 
         val bank = when {
             "CBE" in upperSender || "COMMERCIAL BANK" in upperBody || "MBRECIEPT.CBE.COM.ET" in upperBody -> "CBE"
